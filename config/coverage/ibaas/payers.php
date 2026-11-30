@@ -1,0 +1,105 @@
+<?php
+
+return [
+    [
+        'id' => 'ibaas.payers.create',
+        'service' => 'ibaas',
+        'group' => 'payers',
+        'group_label' => 'Payers (Pagadores)',
+        'name' => 'Criar pagador de teste',
+        'method' => 'POST',
+        'endpoint' => '/v1/baas/{account_id}/payers',
+        'mode' => 'write',
+        'requires_kyc' => true,
+        'is_onboarding' => false,
+        'expected_statuses' => [
+            200,
+            201,
+        ],
+        'required_vars' => [
+            'account_id',
+        ],
+        'body_generator' => 'ibaas_payer',
+        'extract' => [
+            'payer_uuid' => [
+                'uuid',
+                'data.uuid',
+            ],
+        ],
+        'in_transfers_mode' => false,
+        'uses_progressive_amount' => false,
+        'is_debit' => false,
+    ],
+    [
+        'id' => 'ibaas.payers.list',
+        'service' => 'ibaas',
+        'group' => 'payers',
+        'group_label' => 'Payers (Pagadores)',
+        'name' => 'Listar pagadores da conta',
+        'method' => 'GET',
+        'endpoint' => '/v1/baas/{account_id}/payers',
+        'mode' => 'read',
+        'requires_kyc' => true,
+        'is_onboarding' => false,
+        'expected_statuses' => [
+            200,
+        ],
+        'required_vars' => [
+            'account_id',
+        ],
+        'extract' => [
+            'payer_uuid' => [
+                '0.uuid',
+                'data.0.uuid',
+            ],
+        ],
+        'in_transfers_mode' => false,
+        'uses_progressive_amount' => false,
+        'is_debit' => false,
+    ],
+    [
+        'id' => 'ibaas.payers.get',
+        'service' => 'ibaas',
+        'group' => 'payers',
+        'group_label' => 'Payers (Pagadores)',
+        'name' => 'Consultar pagador criado',
+        'method' => 'GET',
+        'endpoint' => '/v1/baas/{account_id}/payers/{payer_uuid}',
+        'mode' => 'write',
+        'requires_kyc' => true,
+        'is_onboarding' => false,
+        'expected_statuses' => [
+            200,
+        ],
+        'required_vars' => [
+            'account_id',
+            'payer_uuid',
+        ],
+        'in_transfers_mode' => false,
+        'uses_progressive_amount' => false,
+        'is_debit' => false,
+    ],
+    [
+        'id' => 'ibaas.payers.delete',
+        'service' => 'ibaas',
+        'group' => 'payers',
+        'group_label' => 'Payers (Pagadores)',
+        'name' => 'Remover pagador de teste',
+        'method' => 'DELETE',
+        'endpoint' => '/v1/baas/{account_id}/payers/{payer_uuid}',
+        'mode' => 'write',
+        'requires_kyc' => true,
+        'is_onboarding' => false,
+        'expected_statuses' => [
+            200,
+            204,
+        ],
+        'required_vars' => [
+            'account_id',
+            'payer_uuid',
+        ],
+        'in_transfers_mode' => false,
+        'uses_progressive_amount' => false,
+        'is_debit' => false,
+    ],
+];

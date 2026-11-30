@@ -22,13 +22,24 @@
 <body class="min-h-screen bg-gray-100 text-gray-900 antialiased dark:bg-carvao dark:text-gray-100">
     <script type="application/json" id="consoleConfig">@json($consoleConfig)</script>
 
-    <div id="consoleRoot" class="mx-auto px-4 py-8 transition-all sm:px-6">
-        <header class="mb-6 flex flex-wrap items-start justify-between gap-4">
-            <div>
+    <div id="consoleRoot" class="mx-auto px-4 py-8 transition-all sm:px-6 print:p-0 print:m-0 print:max-w-none">
+        <header class="mb-6 flex flex-wrap items-start justify-between gap-4 print:hidden">
+            <div class="flex flex-wrap items-center gap-6">
                 <h1>
                     <img src="{{ asset('logo-black.png') }}" alt="Humu Service" class="h-9 w-auto dark:hidden">
                     <img src="{{ asset('logo-white.png') }}" alt="Humu Service" class="hidden h-9 w-auto dark:inline">
                 </h1>
+
+                <nav class="flex rounded-lg border border-gray-200 bg-white p-1 dark:border-gray-800 dark:bg-gray-900" role="tablist" aria-label="Modo da ferramenta">
+                    <button id="tabConsoleBtn" type="button" role="tab" aria-selected="true" data-app-tab="console"
+                            class="app-tab-btn active rounded-md px-3.5 py-1.5 text-xs font-semibold transition">
+                        Console de API
+                    </button>
+                    <button id="tabCoverageBtn" type="button" role="tab" aria-selected="false" data-app-tab="coverage"
+                            class="app-tab-btn rounded-md px-3.5 py-1.5 text-xs font-semibold transition">
+                        Teste de Cobertura
+                    </button>
+                </nav>
             </div>
 
             <div class="flex flex-wrap items-center gap-3">
@@ -55,6 +66,7 @@
             </div>
         </header>
 
+        <div id="consolePanel" class="print:hidden">
         <div class="mb-5 flex items-center gap-2">
             <span class="text-sm text-gray-500 dark:text-gray-400">Serviço:</span>
             <button type="button" class="service-btn" data-service="iaaas">IAaas</button>
@@ -118,9 +130,14 @@
                     <div class="mb-4">
                         <div class="mb-1.5 flex items-center justify-between">
                             <label for="body" class="text-sm font-semibold">Body (JSON) — deixe vazio se não houver</label>
-                            <button id="formatBodyBtn" type="button" class="text-xs font-medium text-cobalto hover:underline dark:text-energia">
-                                Formatar JSON
-                            </button>
+                            <div class="flex items-center gap-3">
+                                <button id="restoreTemplateBtn" type="button" hidden class="text-xs font-medium text-gray-600 hover:text-gray-900 hover:underline dark:text-gray-400 dark:hover:text-gray-200">
+                                    ↺ Restaurar modelo
+                                </button>
+                                <button id="formatBodyBtn" type="button" class="text-xs font-medium text-cobalto hover:underline dark:text-energia">
+                                    Formatar JSON
+                                </button>
+                            </div>
                         </div>
                         <textarea id="body" name="body" rows="6" placeholder='{"foo":"bar"}'
                                   class="form-input font-mono text-[13px]"></textarea>
@@ -228,6 +245,9 @@
                 </details>
             </section>
         </main>
+        </div>
+
+        @include('console.partials.coverage-tab')
     </div>
 
     <div id="iaaasKeysModal" hidden

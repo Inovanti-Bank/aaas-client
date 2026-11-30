@@ -7,6 +7,8 @@ use App\Exceptions\MissingIaaasCredentialsException;
 use App\Http\Requests\SaveIaaasCredentialsRequest;
 use App\Http\Requests\SendConsoleRequest;
 use App\Services\ConsoleRequestService;
+use App\Services\Coverage\CoverageRunnerService;
+use App\Services\EndpointTemplateService;
 use App\Services\IaaasCredentialsService;
 use App\Services\IbaasSessionService;
 use Exception;
@@ -21,6 +23,8 @@ class ApiConsoleController extends Controller
         private readonly ConsoleRequestService $consoleRequestService,
         private readonly IbaasSessionService $ibaasSessionService,
         private readonly IaaasCredentialsService $iaaasCredentialsService,
+        private readonly CoverageRunnerService $coverageRunnerService,
+        private readonly EndpointTemplateService $endpointTemplateService,
     ) {}
 
     public function showConsole(Request $request): View
@@ -34,6 +38,9 @@ class ApiConsoleController extends Controller
             'consoleConfig' => [
                 'sendUrl' => route('console.send'),
                 'iaaasKeysUrl' => route('console.iaaas-keys'),
+                'coverageRunStepUrl' => route('coverage.run-step'),
+                'coverageCatalog' => $this->coverageRunnerService->getCatalog(),
+                'endpointTemplates' => $this->endpointTemplateService->getTemplatesByService(),
                 'serviceDefaults' => [
                     'iaaas' => ['baseUrl' => $iaaasBaseUrl],
                     'ibaas' => ['baseUrl' => $ibaasBaseUrl],
