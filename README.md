@@ -6,9 +6,11 @@ Com ele, é possível:
 
 - escolher o serviço (`IAaas` ou `IBaas`) no header da interface;
 - testar endpoints dos dois serviços sem misturar as listas (com autocomplete agrupado por categoria);
+- preencher automaticamente método HTTP, query params e payload JSON de exemplo ao selecionar um endpoint (com botão **Restaurar modelo**);
 - preencher parâmetros de path (`{account_id}`, `{uuid}`...) em campos próprios;
 - usar JWT assinado apenas no fluxo do `IAaas` (com decodificador de payload embutido);
 - usar login/refresh/logout do `IBaas` com sessão de token e indicador de sessão sempre visível;
+- executar a suíte automatizada na aba **Teste de Cobertura** (modos Completo, Focado em Transferências e Apenas Leitura), com relatório executivo, exportação JSON e impressão em PDF (A4);
 - reaproveitar chamadas anteriores pelo histórico de requisições;
 - copiar a requisição enviada como comando cURL;
 - alternar entre tema claro/escuro e entre layout com a resposta ao lado ou abaixo do formulário.
@@ -155,10 +157,128 @@ IBAAS_BASE_URL=
 LOCAL_TENANT_DOMAIN=
 ```
 
-## Testes
+## Templates de Payload no Console Manual
+
+Ao selecionar um endpoint no **Console Manual**, a interface preenche automaticamente o método HTTP, os parâmetros de query e o corpo JSON de exemplo (com o botão **↺ Restaurar modelo** para resetar o payload editado).
+
+### Onde manter os templates
+
+- **`config/aaas_endpoints.php`**: catálogo de rotas disponíveis no autocomplete de `IAaas` e `IBaas`.
+- **`config/endpoint_templates.php`**: agregador que carrega todos os arquivos modulares de template.
+- **`config/endpoint_templates/iaaas/*.php`** e **`config/endpoint_templates/ibaas/*.php`**: definições de `method`, `query` e `body` separadas por domínio (`auth`, `accounts`, `pix`, `transfers`, `extras`, etc.).
+- **`app/Services/EndpointTemplateService.php`**: consolida os templates (também herdando exemplos do catálogo de cobertura quando aplicável) e injeta no frontend.
+- **`resources/js/console/endpointTemplates.js`**: aplica o template selecionado no formulário e substitui placeholders dinâmicos (ex.: `{{two_factor_id}}`, `{{today}}`, `{{thirty_days_ago}}`).
+
+### Como adicionar ou atualizar um template
+
+1. Garanta que o endpoint exista em `config/aaas_endpoints.php`.
+2. Adicione ou edite a entrada correspondente em `config/endpoint_templates/{iaaas|ibaas}/<modulo>.php`, usando a chave no formato `'METHOD /caminho/do/endpoint'`:
+
+```php
+'POST /v1/exemplo/recurso' => [
+    'method' => 'POST',
+    'query' => '',
+    'body' => [
+        'account_id' => '{{account_id}}',
+        'amount' => 10,
+    ],
+],
+```
+
+> Use placeholders em inglês no padrão `snake_case` (ex.: `{{username}}`, `{{password}}`, `{{two_factor_id}}`, `{{refresh_token}}`).
+
+---
+
+## Automação de Testes de Cobertura
+
+A aba **Teste de Cobertura** permite validar endpoints de `IAaas` e `IBaas` em sequência, encadeando IDs extraídos de passos anteriores (como códigos de QR Code, IDs de transação e UUIDs de conta) e gerando relatórios prontos para auditoria.
+
+### Modos de execução
+
+- **Completo**: executa leitura, escrita, webhooks, onboarding sintético (opcional no IBaaS) e movimentações financeiras.
+- **Focado em Transferências**: executa apenas o fluxo financeiro (consultas de contexto, Cash-In, Cash-Out, estorno e validação de extrato/comprovante).
+- **Apenas Leitura**: executa somente rotas `GET` sem movimentar saldo.
+
+### Recursos principais
+
+- **Pré-requisitos dinâmicos e saldo mínimo**: ajusta os campos visíveis/obrigatórios conforme o modo escolhido e calcula automaticamente o saldo mínimo necessário considerando a regra antifraude de valores progressivos (`valor inicial + R$ 1,00` a cada nova movimentação).
+- **Autenticação IBaaS integrada**: reutiliza a sessão ativa ou realiza login automático abrindo o modal de código TOTP (2FA) sem interromper a execução.
+- **Dados sintéticos e retry**: gera documentos brasileiros válidos (CPF, RG, CNPJ), e-mails e IDs de referência únicos automaticamente, com até 2 retentativas configuráveis (`retry_on_failure`) em passos sensíveis como onboarding e transferências.
+- **Classificação dos resultados**: separa os testes em **Falhas da API**, **Falhas da Automação** (pré-requisitos ausentes ou erro local) e **Sucessos** (com compactação automática de payloads extensos no relatório).
+- **Exportação**: permite baixar o relatório completo em **JSON** (`Relatorio-Cobertura-API-DD-MM-AAAA_HHhMM.json`), em **HTML interativo offline** (`Relatorio-Cobertura-API-DD-MM-AAAA_HHhMM.html`) com busca, tema claro/escuro e cards expansíveis, ou imprimir/salvar em **PDF (A4)**.
+
+### Arquitetura e estrutura de arquivos
+
+#### Backend (PHP / Laravel)
+```text
+app/Http/Controllers/CoverageController.php      # Endpoint POST /coverage/run-step
+app/Services/Coverage/
+├── CoverageRunnerService.php                    # Orquestra retries, interpolação, execução e classificação
+├── CoverageCatalogService.php                   # Carrega e indexa os arquivos de config/coverage/
+├── CoverageSanitizer.php                        # Mascara credenciais/tokens e compacta respostas grandes
+└── SyntheticDataGenerator.php                   # Gera CPF, RG, CNPJ, UUIDs, referências e payloads sintéticos
+
+config/coverage_catalog.php                      # Agregador do catálogo de cobertura
+config/coverage/
+├── iaaas/*.php                                  # Módulos IAaaS (account, cash_in, cash_out, pix, etc.)
+└── ibaas/*.php                                  # Módulos IBaaS (auth, onboarding, account, pix, med, etc.)
+```
+
+#### Frontend (Blade + ES Modules)
+```text
+resources/views/console/partials/
+├── coverage-tab.blade.php                       # Layout principal da aba e container de impressão A4
+└── coverage-modals.blade.php                    # Modais de 2FA (TOTP) e inspeção de endpoints por modo
+
+resources/js/console/coverage/
+├── index.js                                     # Inicialização da aba, persistência e loop de execução
+├── plan.js                                      # Filtro por modo, plano de execução e cálculo de débitos
+├── prerequisites.js                             # Campos por modo, validação e painel de pré-requisitos
+├── report.js                                    # Métricas, cards de resultado, relatório A4 e export JSON
+├── htmlExport.js                                # Exportação de relatório HTML interativo standalone (offline)
+├── modesModal.js                                # Modal "Ver endpoints por modo" com busca
+├── twoFactorModal.js                            # Fluxo de login IBaaS e validação TOTP (2FA)
+└── formatters.js                                # Utilitários de formatação (HTML, JSON, BRL, data)
+```
+
+### Como adicionar um novo teste de cobertura
+
+1. Escolha o módulo correspondente em `config/coverage/{iaaas|ibaas}/<modulo>.php` (ou crie um novo arquivo e registre-o em `config/coverage_catalog.php`).
+2. Defina o item seguindo o padrão de nomenclatura em inglês (`snake_case` em chaves PHP/JSON e `camelCase` em JS):
+
+```php
+[
+    'id' => 'ibaas.exemplo.consultar',
+    'service' => 'ibaas',
+    'group' => 'exemplo',              // snake_case em inglês
+    'group_label' => 'Exemplo',        // Rótulo exibido na interface
+    'name' => 'Consultar recurso',
+    'method' => 'GET',
+    'endpoint' => '/v1/baas/exemplo/{account_id}',
+    'mode' => 'read',                  // 'read' ou 'write'
+    'in_transfers_mode' => false,      // true se entra no modo "Focado em Transferências"
+    'uses_progressive_amount' => false,// true se consome o incremento antifraude (+R$ 1,00)
+    'is_debit' => false,               // true se debita saldo da conta (usado no cálculo de saldo mínimo)
+    'requires_kyc' => true,            // true se exige conta aprovada em KYC
+    'required_vars' => ['account_id'],
+    'expected_statuses' => [200],
+],
+```
+
+> **Fonte única de verdade**: o frontend lê `in_transfers_mode`, `uses_progressive_amount` e `is_debit` diretamente do catálogo PHP — não é necessário duplicar regras de inclusão ou cálculo de saldo no JavaScript.
+
+## Testes e Qualidade
+
+Execute a suíte de testes automatizados:
 
 ```bash
 $ php artisan test
+```
+
+Para formatar os arquivos PHP no padrão Laravel Pint:
+
+```bash
+$ ./vendor/bin/pint
 ```
 
 ## Documentação da API IBaaS

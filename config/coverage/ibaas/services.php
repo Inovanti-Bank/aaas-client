@@ -1,0 +1,65 @@
+<?php
+
+return [
+    [
+        'id' => 'ibaas.cellphone.carriers',
+        'service' => 'ibaas',
+        'group' => 'services',
+        'group_label' => 'Serviços Adicionais',
+        'name' => 'Listar operadoras de recarga (DDD 11)',
+        'method' => 'GET',
+        'endpoint' => '/v1/baas/cellphone-recharge/BRA/area-code/11/carriers',
+        'mode' => 'read',
+        'requires_kyc' => false,
+        'is_onboarding' => false,
+        'expected_statuses' => [
+            200,
+        ],
+        'required_vars' => [],
+        'in_transfers_mode' => false,
+        'uses_progressive_amount' => false,
+        'is_debit' => false,
+    ],
+    [
+        'id' => 'ibaas.wallet.cards',
+        'service' => 'ibaas',
+        'group' => 'services',
+        'group_label' => 'Serviços Adicionais',
+        'name' => 'Listar cartões da carteira',
+        'method' => 'GET',
+        'endpoint' => '/v1/baas/wallet/{account_id}/cards',
+        'mode' => 'read',
+        'requires_kyc' => true,
+        'is_onboarding' => false,
+        'expected_statuses' => [
+            200,
+        ],
+        'required_vars' => [
+            'account_id',
+        ],
+        'in_transfers_mode' => false,
+        'uses_progressive_amount' => false,
+        'is_debit' => false,
+    ],
+    [
+        'id' => 'ibaas.insurance.list',
+        'service' => 'ibaas',
+        'group' => 'services',
+        'group_label' => 'Serviços Adicionais',
+        'name' => 'Listar seguros da conta',
+        'method' => 'GET',
+        'endpoint' => '/v1/baas/{account_id}/insurance',
+        'mode' => 'read',
+        'requires_kyc' => true,
+        'is_onboarding' => false,
+        'expected_statuses' => [
+            200,
+        ],
+        'required_vars' => [
+            'account_id',
+        ],
+        'in_transfers_mode' => false,
+        'uses_progressive_amount' => false,
+        'is_debit' => false,
+    ],
+];

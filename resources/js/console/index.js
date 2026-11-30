@@ -1,6 +1,8 @@
 import { createEndpointDropdown } from './endpointDropdown';
+import { createEndpointTemplateManager } from './endpointTemplates';
 import { addHistoryEntry, clearHistory, loadHistory } from './history';
 import { buildCurlCommand } from './curl';
+import { initCoverageTab } from './coverage';
 import { decodeJwtPayload } from './jwt';
 import { pretty, renderJson } from './jsonHighlight';
 import { createIaaasKeysModal } from './keysModal';
@@ -17,18 +19,7 @@ import {
 
 const SERVICE_IAAAS = 'iaaas';
 const SERVICE_IBAAS = 'ibaas';
-const IBAAS_ENDPOINT_LOGIN = '/v1/auth/login';
-const IBAAS_ENDPOINT_LOGIN_2FA = '/v1/auth/login-2fa';
 const IBAAS_ENDPOINT_LOGOUT = '/v1/auth/logout';
-
-const IBAAS_LOGIN_BODY_TEMPLATE = `{
-    "username": "{{testUserName}}",
-    "password": "{{testPassword}}"
-}`;
-const IBAAS_LOGIN_2FA_BODY_TEMPLATE = `{
-    "two_factor_id": "{{twoFactorId}}",
-    "code": "123456"
-}`;
 
 const configEl = document.getElementById('consoleConfig');
 if (configEl) {
@@ -54,6 +45,7 @@ function initConsole(config) {
         queryParamsInput: el('query_params'),
         bodyInput: el('body'),
         formatBodyBtn: el('formatBodyBtn'),
+        restoreTemplateBtn: el('restoreTemplateBtn'),
         resultSection: el('resultSection'),
         statusBadge: el('statusBadge'),
         resultRaw: el('resultRaw'),
@@ -82,6 +74,8 @@ function initConsole(config) {
     let lastIbaasTwoFactorId = '';
     let lastSentRequest = null;
     let hasIaaasKeys = Boolean(config.hasIaaasKeys);
+    let currentIbaasSession = config.ibaasSession || {};
+    let coverageTab = { syncAuthBadges: () => {} };
 
     const PATH_PARAMS_STORAGE_KEY = 'aaas_console_path_params';
 
@@ -116,6 +110,7 @@ function initConsole(config) {
             hasIaaasKeys = true;
             changeService(SERVICE_IAAAS);
             refs.statusText.textContent = 'Chaves do IAaas salvas.';
+            coverageTab.syncAuthBadges();
         },
     });
 
@@ -137,30 +132,67 @@ function initConsole(config) {
         }));
     }
 
+    const templateManager = createEndpointTemplateManager(config.endpointTemplates || {});
+
     const dropdown = createEndpointDropdown({
         inputEl: refs.endpointInput,
         dropdownEl: refs.endpointDropdown,
         getSource: buildEndpointGroups,
-        onSelect: handleEndpointChange,
+        onSelect: (endpointValue) => handleEndpointChange(endpointValue, { applyTemplate: true }),
     });
 
-    refs.endpointInput.addEventListener('input', (event) => handleEndpointChange(event.target.value));
+    refs.endpointInput.addEventListener('input', (event) => handleEndpointChange(event.target.value, { applyTemplate: true }));
 
-    function handleEndpointChange(endpointValue) {
-        maybeApplyIbaasLoginBody(endpointValue);
-        renderPathParamFields();
+    refs.methodSelect.addEventListener('change', () => {
+        const methodTemplate = templateManager.getForMethod(
+            refs.serviceInput.value,
+            refs.endpointInput.value,
+            refs.methodSelect.value,
+            { twoFactorId: lastIbaasTwoFactorId }
+        );
+        if (!methodTemplate) {
+            return;
+        }
+        refs.queryParamsInput.value = methodTemplate.query;
+        refs.bodyInput.value = methodTemplate.bodyText;
+    });
+
+    if (refs.restoreTemplateBtn) {
+        refs.restoreTemplateBtn.addEventListener('click', () => {
+            const service = refs.serviceInput.value;
+            const endpoint = refs.endpointInput.value;
+            const template =
+                templateManager.getForMethod(service, endpoint, refs.methodSelect.value, { twoFactorId: lastIbaasTwoFactorId })
+                || templateManager.getForEndpoint(service, endpoint, { twoFactorId: lastIbaasTwoFactorId });
+            if (!template) {
+                return;
+            }
+            refs.methodSelect.value = template.method;
+            refs.queryParamsInput.value = template.query;
+            refs.bodyInput.value = template.bodyText;
+            refs.statusText.textContent = 'Modelo de payload restaurado.';
+        });
     }
 
-    function maybeApplyIbaasLoginBody(endpointValue) {
-        if (refs.serviceInput.value !== SERVICE_IBAAS) return;
-
-        const normalizedEndpoint = `/${String(endpointValue || '').trim().replace(/^\/+/, '')}`;
-        if (normalizedEndpoint === IBAAS_ENDPOINT_LOGIN) {
-            refs.bodyInput.value = IBAAS_LOGIN_BODY_TEMPLATE;
-        } else if (normalizedEndpoint === IBAAS_ENDPOINT_LOGIN_2FA) {
-            refs.bodyInput.value = IBAAS_LOGIN_2FA_BODY_TEMPLATE
-                .replace('{{twoFactorId}}', lastIbaasTwoFactorId || '{{twoFactorId}}');
+    function handleEndpointChange(endpointValue, { applyTemplate = false } = {}) {
+        const service = refs.serviceInput.value;
+        const hasTemplate = templateManager.hasTemplate(service, endpointValue);
+        if (refs.restoreTemplateBtn) {
+            refs.restoreTemplateBtn.hidden = !hasTemplate;
         }
+
+        if (applyTemplate && hasTemplate) {
+            const template = templateManager.getForEndpoint(service, endpointValue, {
+                twoFactorId: lastIbaasTwoFactorId,
+            });
+            if (template) {
+                refs.methodSelect.value = template.method;
+                refs.queryParamsInput.value = template.query;
+                refs.bodyInput.value = template.bodyText;
+            }
+        }
+
+        renderPathParamFields();
     }
 
     function collectPathParamValues() {
@@ -455,7 +487,9 @@ function initConsole(config) {
                 method: 'POST',
             });
             if (data.ibaas_session) {
+                currentIbaasSession = data.ibaas_session;
                 renderIbaasSessionBadge(refs.ibaasSessionBadge, refs.ibaasLogoutBtn, data.ibaas_session);
+                coverageTab.syncAuthBadges();
             }
             refs.statusText.textContent = data.ok ? 'Sessão IBaas encerrada.' : 'Falha ao encerrar a sessão IBaas.';
         } catch (e) {
@@ -526,7 +560,9 @@ function initConsole(config) {
             }
 
             if (data.ibaas_session) {
+                currentIbaasSession = data.ibaas_session;
                 renderIbaasSessionBadge(refs.ibaasSessionBadge, refs.ibaasLogoutBtn, data.ibaas_session);
+                coverageTab.syncAuthBadges();
             }
             if (isIbaas) {
                 updateIbaasStatusText(data);
@@ -573,4 +609,16 @@ function initConsole(config) {
     renderPathParamFields();
     renderHistory(loadHistory());
     renderIbaasSessionBadge(refs.ibaasSessionBadge, refs.ibaasLogoutBtn, config.ibaasSession);
+
+    coverageTab = initCoverageTab({
+        config,
+        csrf,
+        openIaaasKeysModal: () => iaaasKeysModal.open(),
+        onIbaasSessionUpdate: (session) => {
+            currentIbaasSession = session;
+            renderIbaasSessionBadge(refs.ibaasSessionBadge, refs.ibaasLogoutBtn, session);
+        },
+        getHasIaaasKeys: () => hasIaaasKeys,
+        getIbaasSession: () => currentIbaasSession,
+    });
 }

@@ -1,0 +1,88 @@
+<?php
+
+return [
+    [
+        'id' => 'ibaas.med.situation_types',
+        'service' => 'ibaas',
+        'group' => 'med',
+        'group_label' => 'MED (Mecanismo Especial de Devolução)',
+        'name' => 'Listar tipos de situação MED',
+        'method' => 'GET',
+        'endpoint' => '/v1/baas/{account_id}/med/situation-types',
+        'mode' => 'read',
+        'requires_kyc' => true,
+        'is_onboarding' => false,
+        'expected_statuses' => [
+            200,
+        ],
+        'required_vars' => [
+            'account_id',
+        ],
+        'in_transfers_mode' => false,
+        'uses_progressive_amount' => false,
+        'is_debit' => false,
+    ],
+    [
+        'id' => 'ibaas.med.types',
+        'service' => 'ibaas',
+        'group' => 'med',
+        'group_label' => 'MED (Mecanismo Especial de Devolução)',
+        'name' => 'Listar tipos de MED',
+        'method' => 'GET',
+        'endpoint' => '/v1/baas/{account_id}/med/med-types',
+        'mode' => 'read',
+        'requires_kyc' => true,
+        'is_onboarding' => false,
+        'expected_statuses' => [
+            200,
+        ],
+        'required_vars' => [
+            'account_id',
+        ],
+        'in_transfers_mode' => false,
+        'uses_progressive_amount' => false,
+        'is_debit' => false,
+    ],
+    [
+        'id' => 'ibaas.med.status',
+        'service' => 'ibaas',
+        'group' => 'med',
+        'group_label' => 'MED (Mecanismo Especial de Devolução)',
+        'name' => 'Listar status de MED',
+        'method' => 'GET',
+        'endpoint' => '/v1/baas/{account_id}/med/med-status',
+        'mode' => 'read',
+        'requires_kyc' => true,
+        'is_onboarding' => false,
+        'expected_statuses' => [
+            200,
+        ],
+        'required_vars' => [
+            'account_id',
+        ],
+        'in_transfers_mode' => false,
+        'uses_progressive_amount' => false,
+        'is_debit' => false,
+    ],
+    [
+        'id' => 'ibaas.med.list',
+        'service' => 'ibaas',
+        'group' => 'med',
+        'group_label' => 'MED (Mecanismo Especial de Devolução)',
+        'name' => 'Listar solicitações MED da conta',
+        'method' => 'GET',
+        'endpoint' => '/v1/baas/{account_id}/med',
+        'mode' => 'read',
+        'requires_kyc' => true,
+        'is_onboarding' => false,
+        'expected_statuses' => [
+            200,
+        ],
+        'required_vars' => [
+            'account_id',
+        ],
+        'in_transfers_mode' => false,
+        'uses_progressive_amount' => false,
+        'is_debit' => false,
+    ],
+];

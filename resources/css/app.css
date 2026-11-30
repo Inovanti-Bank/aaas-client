@@ -74,6 +74,30 @@
         @apply bg-energia text-carvao;
     }
 
+    .app-tab-btn {
+        @apply text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100;
+    }
+
+    .app-tab-btn.active {
+        @apply bg-energia text-carvao shadow-xs;
+    }
+
+    .cov-item-card {
+        @apply rounded-lg border border-gray-200 bg-gray-50/60 dark:border-gray-800 dark:bg-carvao/40;
+    }
+
+    .cov-item-summary {
+        @apply flex cursor-pointer select-none flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm [list-style:none];
+    }
+
+    .cov-item-summary::-webkit-details-marker {
+        display: none;
+    }
+
+    details[open] > .cov-item-summary .chevron {
+        transform: rotate(180deg);
+    }
+
     .endpoint-option {
         @apply block w-full cursor-pointer border-b border-gray-100 px-3 py-1.5 text-left text-[13px] text-gray-800 last:border-b-0 hover:bg-energia/15 dark:border-gray-800 dark:text-gray-200 dark:hover:bg-gray-800;
     }
@@ -102,4 +126,266 @@
 .json-null {
     color: var(--color-urbano);
     font-style: italic;
+}
+
+/* Relatório de Impressão — Padrão /bug-analysis-export (Tema Claro A4) */
+.coverage-print-root {
+    display: none;
+}
+
+@media print {
+    @page {
+        size: A4 portrait;
+        margin: 10mm 12mm;
+    }
+
+    html,
+    body {
+        background: #ffffff !important;
+        color: #1e293b !important;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .coverage-print-root {
+        display: block !important;
+        width: 100% !important;
+        color: #1e293b !important;
+        background: #ffffff !important;
+        font-size: 11.5px !important;
+        line-height: 1.55 !important;
+    }
+
+    .cov-print-topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 10px;
+        margin-bottom: 14px;
+        border-bottom: 2px solid #e2e8f0;
+    }
+
+    .cov-print-topbar img {
+        height: 30px;
+        width: auto;
+    }
+
+    .cov-print-badge {
+        background: rgba(171, 201, 40, 0.14);
+        color: #4d630d;
+        padding: 4px 10px;
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.3px;
+    }
+
+    .cov-print-title {
+        font-size: 18px;
+        font-weight: 800;
+        color: #0f172a;
+        margin-bottom: 4px;
+    }
+
+    .cov-print-meta {
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+        font-size: 11px;
+        color: #64748b;
+        padding-bottom: 10px;
+        margin-bottom: 14px;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .cov-print-section-break {
+        break-before: page;
+        page-break-before: always;
+    }
+
+    .cov-print-section-break .cov-print-h2 {
+        margin-top: 0;
+    }
+
+    .cov-print-h2 {
+        font-size: 14px;
+        font-weight: 800;
+        color: #0f172a;
+        margin-top: 18px;
+        margin-bottom: 10px;
+        padding-bottom: 5px;
+        border-bottom: 2px solid #e2e8f0;
+        break-after: avoid;
+        page-break-after: avoid;
+    }
+
+    .cov-print-kpis {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 8px;
+        margin-bottom: 14px;
+    }
+
+    .cov-print-kpi {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 6px;
+        padding: 8px;
+        text-align: center;
+    }
+
+    .cov-print-kpi-label {
+        font-size: 9px;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: #64748b;
+    }
+
+    .cov-print-kpi-value {
+        font-size: 15px;
+        font-weight: 800;
+        color: #0f172a;
+        margin-top: 2px;
+    }
+
+    .cov-print-table {
+        width: 100%;
+        border-collapse: collapse;
+        border: 1px solid #e2e8f0;
+        font-size: 10px;
+        margin-bottom: 14px;
+    }
+
+    .cov-print-table thead {
+        display: table-header-group;
+    }
+
+    .cov-print-table th {
+        background: #f8fafc;
+        color: #0f172a;
+        font-weight: 700;
+        padding: 6px 8px;
+        border: 1px solid #e2e8f0;
+        text-align: left;
+    }
+
+    .cov-print-table td {
+        padding: 5px 8px;
+        border: 1px solid #e2e8f0;
+        color: #334155;
+    }
+
+    .cov-print-table tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    .cov-print-table tr:nth-child(even) td {
+        background: #fafbfc;
+    }
+
+    .cov-print-card {
+        border-radius: 6px;
+        padding: 12px 14px;
+        margin: 10px 0;
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    .cov-print-card-api {
+        background: #fff5f6;
+        border: 1px solid #fecdd3;
+        border-left: 5px solid #e11d48;
+    }
+
+    .cov-print-card-auto {
+        background: #fffcf5;
+        border: 1px solid #fde68a;
+        border-left: 5px solid #d97706;
+    }
+
+    .cov-print-card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 6px;
+        font-weight: 700;
+        color: #0f172a;
+    }
+
+    .cov-print-pill {
+        display: inline-block;
+        padding: 2px 7px;
+        border-radius: 4px;
+        font-size: 9px;
+        font-weight: 800;
+        text-transform: uppercase;
+    }
+
+    .cov-print-pill-api {
+        background: #e11d48;
+        color: #ffffff;
+    }
+
+    .cov-print-pill-auto {
+        background: #d97706;
+        color: #ffffff;
+    }
+
+    .cov-print-reason {
+        font-size: 10.5px;
+        color: #334155;
+        margin-bottom: 8px;
+    }
+
+    .cov-print-label {
+        font-size: 9.5px;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: #64748b;
+        margin-top: 6px;
+        margin-bottom: 3px;
+    }
+
+    .cov-print-pre {
+        font-family: 'JetBrains Mono', ui-monospace, monospace;
+        background: #f8fafc;
+        color: #0f172a;
+        border: 1px solid #e2e8f0;
+        border-left: 3px solid #94a3b8;
+        border-radius: 4px;
+        padding: 7px 9px;
+        font-size: 9px;
+        line-height: 1.45;
+        white-space: pre-wrap;
+        word-break: break-word;
+        margin: 0;
+    }
+
+    .cov-print-card-api .cov-print-pre {
+        background: #fffafb;
+        border-color: #fecdd3;
+        border-left-color: #e11d48;
+    }
+
+    .cov-print-card-auto .cov-print-pre {
+        background: #fffdf7;
+        border-color: #fde68a;
+        border-left-color: #d97706;
+    }
+
+    .cov-print-footer {
+        margin-top: 20px;
+        padding-top: 8px;
+        border-top: 1px solid #e2e8f0;
+        display: flex;
+        justify-content: space-between;
+        font-size: 10px;
+        color: #64748b;
+    }
 }
